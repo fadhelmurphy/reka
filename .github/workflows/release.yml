@@ -39,6 +39,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Bundel ffmpeg
+        # Linux: tidak dibundel (linuxdeploy gagal memproses binary statis); .deb bergantung ke ffmpeg sistem.
+        if: runner.os != 'Linux'
         shell: bash
         run: bash scripts/fetch-ffmpeg.sh ${{ matrix.ffmpeg }}
 

@@ -40,7 +40,7 @@ description = "Perekam layar dengan efek Studio dan subtitle otomatis"
 authors = ["Fadhel Ijlal Falah"]
 icons = ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
 # ffmpeg disalin ke binaries/ffmpeg(.exe) oleh scripts/fetch-ffmpeg.sh; ikut dibundel di samping `reka`.
-resources = [{ src = "binaries/ffmpeg*", target = "." }]
+resources = [{ src = "binaries/*", target = "." }]
 formats = ["nsis", "dmg", "deb", "appimage"]
 
 [package.metadata.packager.macos]

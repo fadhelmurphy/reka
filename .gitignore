@@ -1,5 +1,6 @@
 target/
 data/
 desktop/gen/
-desktop/binaries/
+desktop/binaries/*
+!desktop/binaries/README.txt
 node_modules/
