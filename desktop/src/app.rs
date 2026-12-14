@@ -678,6 +678,23 @@ impl App {
         combo(ui, "Layar", "screen", &screens, &mut self.sel_screen);
         combo(ui, "Mikrofon", "mic", &mics, &mut self.sel_mic);
         combo(ui, "Kamera", "cam", &cams, &mut self.sel_cam);
+        if self.sel_cam > 0 {
+            egui::CollapsingHeader::new("Bentuk dan ukuran kamera").default_open(false).show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.radio_value(&mut self.cfg.cam_shape, "circle".to_string(), "Bulat");
+                    ui.radio_value(&mut self.cfg.cam_shape, "rounded".to_string(), "Kotak membulat");
+                });
+                ui.add(egui::Slider::new(&mut self.cfg.cam_size, 100.0..=400.0).text("Ukuran").suffix(" px"));
+                if self.cfg.cam_shape == "rounded" {
+                    ui.add(egui::Slider::new(&mut self.cfg.cam_radius, 0.0..=50.0).text("Sudut").suffix(" %"));
+                }
+                // Live shape preview.
+                let (rect, _) = ui.allocate_exact_size(Vec2::splat(64.0), egui::Sense::hover());
+                let k = (self.cfg.cam_size / 400.0).clamp(0.25, 1.0);
+                let r = egui::Rect::from_center_size(rect.center(), Vec2::splat(64.0 * k));
+                ui.painter().rect(r, cam_corner(&self.cfg, r.width()), Color32::from_rgb(0x33, 0x33, 0x40), egui::Stroke::new(2.0, Color32::WHITE), egui::StrokeKind::Inside);
+            });
+        }
         ui.add_space(4.0);
         ui.checkbox(&mut self.cfg.studio, "Mode Studio — zoom otomatis, kursor halus, background");
         ui.checkbox(&mut self.cfg.auto_captions, "Subtitle otomatis setelah merekam");
@@ -846,12 +863,15 @@ impl App {
                 }
             }
             let tex = self.cam_tex.clone();
+            let size = self.cfg.cam_size.clamp(100.0, 400.0);
+            let win = size + 8.0;
+            let radius = cam_corner(&self.cfg, size);
             ctx.show_viewport_immediate(
                 egui::ViewportId::from_hash_of("bubble"),
                 egui::ViewportBuilder::default()
                     .with_title("Reka kamera")
-                    .with_inner_size([200.0, 200.0])
-                    .with_position(egui::pos2(40.0, m.y - 200.0 - 70.0))
+                    .with_inner_size([win, win])
+                    .with_position(egui::pos2(40.0, m.y - win - 70.0))
                     .with_decorations(false)
                     .with_transparent(true)
                     .with_always_on_top()
@@ -863,12 +883,12 @@ impl App {
                     if resp.drag_started() {
                         ui.ctx().send_viewport_cmd(ViewportCommand::StartDrag);
                     }
-                    ui.painter().circle_filled(r.center(), 100.0, Color32::from_rgb(0x22, 0x22, 0x2b));
+                    let box_rect = egui::Rect::from_center_size(r.center(), Vec2::splat(size));
+                    ui.painter().rect_filled(box_rect, radius, Color32::from_rgb(0x22, 0x22, 0x2b));
                     if let Some(t) = &tex {
-                        let img = egui::Image::new((t.id(), Vec2::splat(196.0))).corner_radius(98.0);
-                        img.paint_at(ui, egui::Rect::from_center_size(r.center(), Vec2::splat(196.0)));
+                        egui::Image::new((t.id(), box_rect.size())).corner_radius(radius).paint_at(ui, box_rect);
                     }
-                    ui.painter().circle_stroke(r.center(), 98.0, egui::Stroke::new(3.0, Color32::WHITE));
+                    ui.painter().rect_stroke(box_rect, radius, egui::Stroke::new(3.0, Color32::WHITE), egui::StrokeKind::Inside);
                 },
             );
         }
@@ -1528,4 +1548,13 @@ fn fmt_secs(t: f32) -> String {
     let t = t.max(0.0);
     let (m, sec) = ((t / 60.0) as u32, t % 60.0);
     format!("{m}:{sec:04.1}")
+}
+
+/// Corner radius of the camera bubble for an edge of `edge` points.
+fn cam_corner(cfg: &Config, edge: f32) -> f32 {
+    if cfg.cam_shape == "rounded" {
+        edge * cfg.cam_radius.clamp(0.0, 50.0) / 100.0
+    } else {
+        edge / 2.0
+    }
 }

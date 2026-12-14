@@ -20,6 +20,12 @@ pub struct Config {
     pub auto_captions: bool,
     /// Folder for "Simpan MP4"; `None` = ask every time.
     pub save_dir: Option<String>,
+    /// Camera bubble: "circle" or "rounded" (square with rounded corners).
+    pub cam_shape: String,
+    /// Edge length in screen points.
+    pub cam_size: f32,
+    /// Corner radius for "rounded", in percent of the edge (0 = sharp square, 50 = circle).
+    pub cam_radius: f32,
 }
 
 impl Default for Config {
@@ -33,6 +39,9 @@ impl Default for Config {
             studio: false,
             auto_captions: false,
             save_dir: None,
+            cam_shape: "circle".into(),
+            cam_size: 200.0,
+            cam_radius: 18.0,
         }
     }
 }
