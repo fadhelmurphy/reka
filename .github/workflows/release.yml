@@ -52,7 +52,22 @@ jobs:
 
       - name: Package
         working-directory: desktop
-        run: cargo packager --release --target ${{ matrix.target }} --formats ${{ matrix.formats }}
+        shell: bash
+        run: |
+          T=${{ matrix.target }}
+          for i in 1 2 3; do
+            if cargo packager --release --target "$T" --formats "${{ matrix.formats }}"; then exit 0; fi
+            echo "Percobaan $i gagal"
+            # Linux: appimagetool menolak AppRun berizin 0744 -> perbaiki izin lalu ulangi langkah AppImage saja.
+            D="../target/$T/release/.cargo-packager/appimage"
+            if [ "$RUNNER_OS" = Linux ] && [ -f "$D/reka.AppDir/AppRun" ]; then
+              chmod a+x "$D/reka.AppDir/AppRun"
+              if (cd "$D" && ./build_appimage.sh); then ls ../target/"$T"/release/*.AppImage && exit 0; fi
+            fi
+            # macOS: hdiutil kadang "Resource busy" -> tunggu dan coba lagi.
+            sleep 20
+          done
+          exit 1
 
       - uses: softprops/action-gh-release@v2
         with:
