@@ -38,6 +38,11 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      - name: Baca versi
+        id: ver
+        shell: bash
+        run: echo "v=$(grep -m1 '^version' desktop/Cargo.toml | sed -E 's/.*"(.*)".*/\1/')" >> "$GITHUB_OUTPUT"
+
       - name: Bundel ffmpeg
         # Linux: tidak dibundel (linuxdeploy gagal memproses binary statis); .deb bergantung ke ffmpeg sistem.
         if: runner.os != 'Linux'
@@ -72,8 +77,8 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           draft: false
-          name: Reka ${{ github.ref_name }}
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('build-{0}', github.run_number) }}
+          name: Reka v${{ steps.ver.outputs.v }}
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', steps.ver.outputs.v) }}
           files: |
             target/**/reka_*.exe
             target/**/reka_*.dmg
